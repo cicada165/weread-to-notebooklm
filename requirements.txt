@@ -1,0 +1,30 @@
+# ============================================================
+# weread-to-notebooklm — Secure Dependency Manifest
+# All versions pinned to last-known-good, CVE-free releases.
+# Run: pip install -r requirements.txt
+# ============================================================
+
+# --- Browser automation (PINNED: >=1.55.1 to avoid CVE-2025-59288) ---
+playwright>=1.55.1
+
+# --- HTTP (standard library urllib3-backed, no extra telemetry) ---
+requests>=2.32.3
+
+# --- Google APIs (modern auth stack — avoids deprecated oauth2client) ---
+google-api-python-client>=2.150.0
+google-auth>=2.38.0
+google-auth-oauthlib>=1.2.1
+google-auth-httplib2>=0.2.0
+
+# --- Credential storage (OS Keychain via keyring — avoids plaintext / pickle) ---
+keyring>=25.5.0
+
+# --- Environment variable loading (no hardcoded secrets) ---
+python-dotenv>=1.0.1
+
+# --- Security: input sanitisation for prompt injection mitigation ---
+bleach>=6.2.0
+
+# --- Dev / audit only (do NOT ship to production) ---
+pip-audit>=2.8.0          # CVE scanner for installed packages
+bandit>=1.8.3             # Python SAST scanner

@@ -1,0 +1,63 @@
+# ==========================================
+# weread-to-notebooklm — .gitignore
+# SECURITY: Never commit credentials/tokens
+# ==========================================
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# ── CREDENTIALS — NEVER COMMIT ─────────────────────────────
+# These patterns are here as a last-resort safety net.
+# Credentials should live in the OS Keychain, not files.
+.env
+.env.*
+*.env
+token.pickle
+token.json
+client_secret*.json
+credentials.json
+service_account*.json
+*.p12
+*.pem
+*.key
+google_credentials/
+
+# Playwright state storage (contains session cookies)
+playwright_state.json
+auth_state.json
+browser_state.json
+*.storage
+
+# Any file that smells like a cookie dump
+cookies.txt
+cookies.json
+session*.json
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+Thumbs.db
+
+# Logs (may contain sensitive output)
+*.log
+logs/
+
+# Test artifacts
+.pytest_cache/
+htmlcov/
+.coverage
