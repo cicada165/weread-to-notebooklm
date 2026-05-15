@@ -35,11 +35,14 @@ def _get_secret(key: str, env_var: str) -> str:
     Retrieve a secret: Keychain first, then environment variable.
     Raises RuntimeError if neither source provides a value.
     """
-    # 1. OS Keychain
-    value = keyring.get_password(KEYCHAIN_SERVICE, key)
-    if value:
-        logger.debug("Loaded '%s' from OS Keychain.", key)
-        return value
+    # 1. OS Keychain (may not be available in CI environments)
+    try:
+        value = keyring.get_password(KEYCHAIN_SERVICE, key)
+        if value:
+            logger.debug("Loaded '%s' from OS Keychain.", key)
+            return value
+    except Exception:
+        logger.debug("Keychain unavailable for '%s', trying env var.", key)
 
     # 2. Environment variable
     value = os.environ.get(env_var, "").strip()

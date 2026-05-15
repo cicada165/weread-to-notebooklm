@@ -1,0 +1,81 @@
+name: WeRead Auto-Sync
+
+on:
+  schedule:
+    # Every 6 hours
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Sync mode"
+        required: false
+        default: "sync-new"
+        type: choice
+        options:
+          - sync-new
+          - sync-all
+          - dry-run
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run sync
+        env:
+          WEREAD_SESSION_COOKIE: ${{ secrets.WEREAD_SESSION_COOKIE }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          WEREAD_STATE_FILE: ${{ github.workspace }}/state.json
+        run: |
+          MODE="${{ github.event.inputs.mode || 'sync-new' }}"
+          case "$MODE" in
+            sync-all) python -m src.main --sync-all ;;
+            dry-run)  python -m src.main --dry-run ;;
+            *)        python -m src.main --sync-new ;;
+          esac
+
+      - name: Commit state changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || git commit -m "chore: update sync state [skip ci]"
+          git push
+
+      - name: Notify on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🔴 WeRead sync failed',
+              body: [
+                'The scheduled WeRead sync failed.',
+                '',
+                '**Common causes:**',
+                '- `WEREAD_SESSION_COOKIE` expired (wr_skey rotation)',
+                '- Google OAuth refresh token revoked',
+                '- WeRead API changed',
+                '',
+                `**Run:** [${context.runId}](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+              ].join('\n'),
+              labels: ['bug', 'auto-sync'],
+            });
